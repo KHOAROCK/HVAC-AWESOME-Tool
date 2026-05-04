@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv
+venv/
+ENV/
+env/
+.env
+.streamlit/
+output/
+temp.xlsx
+combined.xlsx
+*.log
+.DS_Store

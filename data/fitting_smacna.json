@@ -1,0 +1,57 @@
+{
+  "elbow_90_rect_vane": {
+    "description": "Co 90° ống chữ nhật — có turning vane",
+    "zeta": 0.25,
+    "note": "SMACNA conservative, turning vanes standard"
+  },
+  "elbow_90_rect_no_vane": {
+    "description": "Co 90° ống chữ nhật — không turning vane",
+    "zeta": 1.20,
+    "note": "SMACNA conservative, worst case"
+  },
+  "elbow_90_circ_r1D": {
+    "description": "Co 90° ống tròn — r/D = 1.0",
+    "zeta": 0.33,
+    "note": "SMACNA, r/D=1.0 thông dụng nhất"
+  },
+  "elbow_45_rect": {
+    "description": "Co 45° ống chữ nhật",
+    "zeta": 0.15,
+    "note": "SMACNA, xấp xỉ 0.5 × co90"
+  },
+  "tee_main_rect": {
+    "description": "Chạc 3 — đường thẳng (main through)",
+    "zeta": 0.10,
+    "note": "SMACNA Tee, main leg"
+  },
+  "tee_branch_rect": {
+    "description": "Chạc 3 — nhánh rẽ (branch)",
+    "zeta": 0.90,
+    "note": "SMACNA Tee, branch leg conservative"
+  },
+  "reducer_gradual": {
+    "description": "Thu nhỏ từ từ (góc ≤ 30°)",
+    "zeta": 0.05,
+    "note": "SMACNA gradual contraction"
+  },
+  "vcd_open": {
+    "description": "Van VCD mở hoàn toàn (0°)",
+    "zeta": 0.50,
+    "note": "Typical volume control damper fully open"
+  },
+  "flexible_per_m": {
+    "description": "Ống mềm (per 1m thẳng)",
+    "zeta": 0.15,
+    "note": "Thực nghiệm, nhân với số mét"
+  },
+  "exit_duct": {
+    "description": "Miệng ra tự do (duct exit)",
+    "zeta": 1.00,
+    "note": "Full velocity pressure loss at exit"
+  },
+  "custom": {
+    "description": "Tự nhập zeta",
+    "zeta": 0.0,
+    "note": "Override — nhập tay"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "galvanized_steel": {
+    "name": "Galvanized Steel",
+    "roughness_mm": 0.150,
+    "description": "Thép mạ kẽm tiêu chuẩn (ASHRAE)"
+  },
+  "concrete": {
+    "name": "Concrete",
+    "roughness_mm": 3.000,
+    "description": "Ống gió bê tông / gạch"
+  },
+  "stainless_steel": {
+    "name": "Stainless Steel",
+    "roughness_mm": 0.030,
+    "description": "Thép không gỉ (Inox)"
+  },
+  "flexible_duct": {
+    "name": "Flexible Duct",
+    "roughness_mm": 4.600,
+    "description": "Ống gió mềm (High friction)"
+  }
+}

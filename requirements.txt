@@ -1,0 +1,10 @@
+streamlit
+streamlit-agraph>=0.1.0
+pandas
+CoolProp
+scipy
+pint
+openpyxl
+# Note: python-hvac is required but should be installed from the repository or PyPI
+# If it's a local dependency, consider including it in the repo or installing via git
+# git+https://github.com/the-mep-engineer/python-hvac.git

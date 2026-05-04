@@ -1,0 +1,82 @@
+{
+    "Diffuser Rectangular": {
+        "offset_mm": 150,
+        "free_area_percent": 70,
+        "v_face_min": 1.5,
+        "v_face_max": 2.5,
+        "application": "Cấp lạnh",
+        "description": "Miệng gió khuếch tán"
+    },
+    "Single blade grille": {
+        "offset_mm": 50,
+        "free_area_percent": 75,
+        "v_face_min": 1.0,
+        "v_face_max": 2.5,
+        "application": "Hồi gió lạnh / Thải gió",
+        "description": "Miệng gió 1 lớp"
+    },
+    "Louver": {
+        "offset_mm": 50,
+        "free_area_percent": 50,
+        "v_face_min": 0.5,
+        "v_face_max": 2.5,
+        "application": "Thải gió ra ngoài trời / Lấy gió ngoài trời vào",
+        "description": "Miệng lấy/thải gió ngoài trời"
+    },
+    "Linear Slot": {
+        "offset_mm": 40,
+        "free_area_percent": 38,
+        "v_face_min": 1.5,
+        "v_face_max": 2.0,
+        "application": "Cấp/hồi gió lạnh",
+        "description": "Miệng gió dài dạng khe"
+    },
+    "Linear grille bar": {
+        "offset_mm": 50,
+        "free_area_percent": 65,
+        "v_face_min": 1.5,
+        "v_face_max": 2.5,
+        "application": "Cấp/hồi gió lạnh",
+        "description": "Miệng gió dài thổi ngang"
+    },
+    "Other grille": {
+        "offset_mm": 50,
+        "free_area_percent": 50,
+        "v_face_min": 1.0,
+        "v_face_max": 3.0,
+        "application": "Tùy chỉnh",
+        "description": "Loại khác (tùy theo catalogue)"
+    },
+    "MG 4 HUONG ": {
+        "offset_mm": 50,
+        "free_area_percent": 60,
+        "v_face_min": 1.0,
+        "v_face_max": 2.5,
+        "application": "Cấp",
+        "description": "User defined"
+    },
+    "SINGLE BLADE GRILLE": {
+        "offset_mm": 50,
+        "free_area_percent": 75,
+        "v_face_min": 1.0,
+        "v_face_max": 1.5,
+        "application": "hồi gió lạnh",
+        "description": "User defined"
+    },
+    "MG SỌT TRỨNG 2": {
+        "offset_mm": 50,
+        "free_area_percent": 80,
+        "v_face_min": 1.0,
+        "v_face_max": 2.5,
+        "application": "THẢI GIÓ /  MẶT CÁCH CỔ 50MM",
+        "description": "User defined"
+    },
+    "MG SỌT TRỨNG ": {
+        "offset_mm": 50,
+        "free_area_percent": 80,
+        "v_face_min": 1.0,
+        "v_face_max": 1.75,
+        "application": "THẢI GIÓ /  MẶT CÁCH CỔ 50MM",
+        "description": "User defined"
+    }
+}
