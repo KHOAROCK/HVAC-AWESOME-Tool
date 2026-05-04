@@ -1,3 +1,4 @@
+JUST RUN_DUCT_TOOL.bat to open 
 # 🌬️ HVAC Duct Sizing Tool (Agentic-Driven)
 
 A professional engineering application for HVAC duct sizing, ventilation calculation, and condensate pipe design. This tool was built using a **Multi-Agent Agentic Workflow**, integrating high-level AI reasoning with local engineering standards.
