@@ -31,10 +31,19 @@ def get_node_config(node_id: str, is_terminal: bool, label: str) -> dict:
     Returns:
         Dict with keys: id, label, size, color, shape, title
     """
-    if is_terminal:
+    if node_id.upper() == "AHU":
         return {
             'id': node_id,
-            'label': label,
+            'label': f"🚀 {label}",
+            'size': 35,
+            'color': '#F1C40F',  # Gold/Yellow for Source
+            'shape': 'diamond',
+            'title': "Source / AHU"
+        }
+    elif is_terminal:
+        return {
+            'id': node_id,
+            'label': f"📥 {label}",
             'size': 28,
             'color': '#E67E22',  # Orange for terminals
             'shape': 'box',

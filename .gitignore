@@ -12,3 +12,5 @@ temp.xlsx
 combined.xlsx
 *.log
 .DS_Store
+.backups/
+.playwright-mcp/

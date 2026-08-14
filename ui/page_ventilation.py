@@ -97,12 +97,30 @@ def render_ventilation():
         if st.button("➕ Thêm phòng vào danh sách", key="add_fresh_zone"):
             st.session_state.vent_fresh_zones.append(result)
             st.success("Đã thêm phòng vào danh sách gió tươi.")
+            
+        if st.button("📤 Đưa vào Export", key="export_fresh_zone", type="secondary"):
+            if 'export_mgr' in st.session_state:
+                st.session_state.export_mgr.add_item("vent_fresh", result)
+                st.toast("Đã thêm vào bộ đệm Export (Gió tươi)")
 
         if st.session_state.vent_fresh_zones:
             st.markdown("### Tổng hợp multi-zone")
             df = pd.DataFrame(st.session_state.vent_fresh_zones)
             show_cols = ["room_type", "standard", "area_m2", "people", "ez", "vbz_ls", "voz_ls", "vot_ls", "vot_m3h"]
-            st.dataframe(df[show_cols], use_container_width=True)
+            
+            st.caption("💡 Chọn hàng bên trái và nhấn **Delete** (hoặc icon thùng rác) để xóa.")
+            edited_df = st.data_editor(
+                df[show_cols], 
+                width='stretch', 
+                num_rows="dynamic",
+                disabled=show_cols,
+                key="editor_fresh_zones"
+            )
+            
+            if len(edited_df) != len(df):
+                valid_indices = edited_df.index.tolist()
+                st.session_state.vent_fresh_zones = [st.session_state.vent_fresh_zones[i] for i in valid_indices if i < len(st.session_state.vent_fresh_zones)]
+                st.rerun()
 
             total_100 = calc_vot_100pct_oa(st.session_state.vent_fresh_zones)
             c1, c2 = st.columns(2)
@@ -176,12 +194,30 @@ def render_ventilation():
         if st.button("➕ Thêm không gian hút thải", key="add_exhaust_space"):
             st.session_state.vent_exhaust_spaces.append(ex_result)
             st.success("Đã thêm không gian vào danh sách hút thải.")
+            
+        if st.button("📤 Đưa vào Export", key="export_exhaust_space", type="secondary"):
+            if 'export_mgr' in st.session_state:
+                st.session_state.export_mgr.add_item("vent_exhaust", ex_result)
+                st.toast("Đã thêm vào bộ đệm Export (Gió thải)")
 
         if st.session_state.vent_exhaust_spaces:
             st.markdown("### Tổng hợp hút thải")
             exdf = pd.DataFrame(st.session_state.vent_exhaust_spaces)
             show_cols = ["space_type", "standard", "method", "area_m2", "height_m", "air_class", "q_m3h", "qfan_m3h"]
-            st.dataframe(exdf[show_cols], use_container_width=True)
+            
+            st.caption("💡 Chọn hàng bên trái và nhấn **Delete** (hoặc icon thùng rác) để xóa.")
+            edited_exdf = st.data_editor(
+                exdf[show_cols], 
+                width='stretch', 
+                num_rows="dynamic",
+                disabled=show_cols,
+                key="editor_exhaust_spaces"
+            )
+            
+            if len(edited_exdf) != len(exdf):
+                valid_indices = edited_exdf.index.tolist()
+                st.session_state.vent_exhaust_spaces = [st.session_state.vent_exhaust_spaces[i] for i in valid_indices if i < len(st.session_state.vent_exhaust_spaces)]
+                st.rerun()
             st.metric("Tổng lưu lượng hút thải", f"{_fmt(exdf['q_ls'].sum())} L/s", f"{_fmt(exdf['q_m3h'].sum())} m³/h")
             st.metric("Tổng quạt đề xuất (+10%)", f"{_fmt(exdf['qfan_m3h'].sum())} m³/h")
 

@@ -100,10 +100,15 @@ def render_tree_with_sidebar(results):
         
         config = Config(
             width="100%",
-            height=700,
+            height=600,
             directed=True,
-            physics=False,  # Freeze positions
-            hierarchical=True
+            physics=False,
+            hierarchical=True,
+            sortMethod="directed",
+            direction="UD",  # Up to Down
+            nodeSpacing=200,
+            levelSeparation=150,
+            shakeTowards="leaves"
         )
         
         try:

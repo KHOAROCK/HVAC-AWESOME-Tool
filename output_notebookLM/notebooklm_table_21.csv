@@ -1,0 +1,12 @@
+﻿Material or Fitting Type,Pipe Size (mm),Absolute Roughness (ε) or Equivalent Length (L),Roughness Factor (C),Loss Coefficient (K),Source
+Plastic Pipe,Not in source,Not in source,150,Not in source,[1]
+Copper Tubing,Not in source,Not in source,150,Not in source,[1]
+New Steel Pipe,Not in source,Not in source,140,Not in source,[1]
+Badly Corroded or Very Rough Pipe,Not in source,Not in source,100 and below,Not in source,[1]
+Schedule 80 PVC Injected molded elbow,50,2.6 to 2.8 m,Not in source,0.91 to 1.00,[1]
+Schedule 80 PVC Injected molded elbow,100,5.6 to 5.9 m,Not in source,0.86 to 0.91,[1]
+Schedule 80 PVC Injected molded elbow,150,8.0 to 9.5 m,Not in source,0.76 to 0.91,[1]
+Schedule 80 PVC Injected molded elbow,200,10.0 to 12.8 m,Not in source,0.68 to 0.87,[1]
+90° Threaded Elbow,10,Not in source,Not in source,2.5,[1]
+90° Threaded Elbow,15,Not in source,Not in source,2.1,[1]
+90° Threaded Elbow,25,Not in source,Not in source,1.5,[1]

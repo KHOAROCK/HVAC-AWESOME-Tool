@@ -50,5 +50,19 @@ def render_smoke_corridor():
                 st.write(f"- Thể tích khói thực tế: `{fmt_m3h(res.Q1_m3h)}`")
                 st.write(f"- Rò rỉ qua van đóng: `{fmt_m3h(res.G_valve_m3h)}`")
 
+            st.markdown("---")
+            if st.button("📤 Đưa vào Export", key="export_smoke_corridor", type="secondary"):
+                if 'export_mgr' in st.session_state:
+                    export_data = {
+                        "Loại công trình": btype,
+                        "Chiều rộng hành lang B (m)": B,
+                        "Chiều cao lớp khói H (m)": res.H_used,
+                        "Lưu lượng khói G1 (kg/h)": res.G1_kgh,
+                        "Lưu lượng quạt Qf (m3/h)": res.Q_fan_m3h,
+                        "Lưu lượng gió bù (m3/h)": res.Q_makeup_m3h
+                    }
+                    st.session_state.export_mgr.add_item("smoke_corridor", export_data)
+                    st.toast("Đã thêm vào bộ đệm Export (Hút khói hành lang)")
+
     except Exception as e:
         st.error(f"Lỗi: {e}")

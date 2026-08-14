@@ -29,16 +29,17 @@ def render_smoke_carpark():
             st.session_state.cp_zones = [{'name': 'Zone 1', 'S': 1500.0, 'H': 3.0}]
         
         def add_zone(): st.session_state.cp_zones.append({'name': f'Zone {len(st.session_state.cp_zones)+1}', 'S': 1000.0, 'H': 3.0})
-        def remove_zone(): 
-            if len(st.session_state.cp_zones) > 1: st.session_state.cp_zones.pop()
 
         for i, z in enumerate(st.session_state.cp_zones):
             with st.expander(f"📍 {z['name']}", expanded=True):
                 z['S'] = st.number_input(f"Diện tích (m²)", value=z['S'], key=f"cp_s_{i}")
                 z['H'] = st.number_input(f"Chiều cao (m)", value=z['H'], key=f"cp_h_{i}")
+                if len(st.session_state.cp_zones) > 1:
+                    if st.button("🗑️ Xóa vùng này", key=f"cp_del_{i}"):
+                        st.session_state.cp_zones.pop(i)
+                        st.rerun()
 
         st.button("➕ Thêm vùng", on_click=add_zone)
-        st.button("➖ Xóa vùng", on_click=remove_zone)
 
     try:
         zones_data = [{'S_m2': z['S'], 'H_m': z['H'], 'zone_name': z['name']} for z in st.session_state.cp_zones]
@@ -67,6 +68,24 @@ def render_smoke_carpark():
                 st.warning("⚠️ Điều kiện thông gió tự nhiên không đủ. Cần hệ thống hút khói sự cố 9 ACH.")
             else:
                 st.success("✅ Đủ điều kiện thông gió tự nhiên qua cửa hở.")
+
+            st.markdown("---")
+            if st.button("📤 Đưa vào Export", key="export_smoke_carpark", type="secondary"):
+                if 'export_mgr' in st.session_state:
+                    # Export the overall car park summary, or each zone. Let's do each zone.
+                    for z in res.zones:
+                        export_data = {
+                            "Phân loại": res.classification,
+                            "Tên Vùng": z.zone_name,
+                            "Diện tích S (m2)": z.S_m2,
+                            "Chiều cao H (m)": z.H_m,
+                            "Lưu lượng 6 ACH (m3/h)": z.Q_exhaust_6ach_m3h,
+                            "Lưu lượng 9 ACH (m3/h)": z.Q_exhaust_9ach_m3h,
+                            "Cảm biến CO": z.n_co_sensors,
+                            "Áp suất P2 (Pa)": res.P2_pa
+                        }
+                        st.session_state.export_mgr.add_item("car_park", export_data)
+                    st.toast("Đã thêm vào bộ đệm Export (Hầm xe)")
 
     except Exception as e:
         st.error(f"Lỗi: {e}")

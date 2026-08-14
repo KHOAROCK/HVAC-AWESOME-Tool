@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Psychrometric Chart Directions</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #111a2e;
+      --panel-2: #16223c;
+      --ink: #e5eefc;
+      --muted: #93a4c5;
+      --line: rgba(147, 164, 197, 0.22);
+      --accent: #42c0ff;
+      --warm: #ffb547;
+      --ok: #83d483;
+      --paper: #f7fafc;
+      --paper-line: rgba(50, 84, 128, 0.18);
+      --paper-ink: #113156;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Inter", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(66, 192, 255, 0.16), transparent 26%),
+        linear-gradient(180deg, #08101c 0%, #0b1220 100%);
+    }
+
+    .page {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 28px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 34px;
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      margin: 0 0 26px;
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 860px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      border: 1px solid rgba(147, 164, 197, 0.16);
+      border-radius: 22px;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(22, 34, 60, 0.92), rgba(11, 18, 32, 0.98));
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-header {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid rgba(147, 164, 197, 0.12);
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: #75cfff;
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+      min-height: 42px;
+    }
+
+    .mockup {
+      padding: 18px;
+    }
+
+    .chart-shell {
+      border-radius: 18px;
+      min-height: 450px;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .chart-shell.dark {
+      background: linear-gradient(180deg, #0d1627, #0b1220);
+      border: 1px solid rgba(147, 164, 197, 0.15);
+    }
+
+    .chart-shell.paper {
+      background: linear-gradient(180deg, #ffffff, #f3f7fb);
+      border: 1px solid rgba(55, 90, 128, 0.16);
+      color: var(--paper-ink);
+    }
+
+    .chart-shell.hybrid {
+      background: linear-gradient(180deg, #fdfefe, #eef5fa);
+      border: 1px solid rgba(55, 90, 128, 0.18);
+      color: var(--paper-ink);
+    }
+
+    .chart-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .chart-surface {
+      height: 360px;
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+      background-size: 48px 48px, 48px 48px;
+    }
+
+    .dark .chart-surface {
+      background-image:
+        linear-gradient(to right, var(--line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+      background-color: #0d1627;
+    }
+
+    .paper .chart-surface,
+    .hybrid .chart-surface {
+      background-image:
+        linear-gradient(to right, var(--paper-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--paper-line) 1px, transparent 1px);
+      background-color: #fbfdff;
+    }
+
+    .axis-label {
+      position: absolute;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.76;
+    }
+
+    .axis-label.x { left: 50%; bottom: 10px; transform: translateX(-50%); }
+    .axis-label.y { left: 8px; top: 50%; transform: translateY(-50%) rotate(-90deg); transform-origin: left top; }
+
+    .curve,
+    .process,
+    .saturation {
+      position: absolute;
+      inset: 0;
+    }
+
+    .tag, .line-tag, .summary, .panel-chip {
+      position: absolute;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .dark .tag {
+      background: #24314f;
+      color: #f5fbff;
+      border: 1px solid rgba(255,255,255,0.18);
+      padding: 6px 8px;
+    }
+
+    .paper .tag, .hybrid .tag {
+      background: rgba(255,255,255,0.92);
+      color: #17355f;
+      border: 1px solid rgba(58,94,135,0.18);
+      padding: 6px 8px;
+      box-shadow: 0 8px 18px rgba(17,49,86,0.08);
+    }
+
+    .line-tag {
+      padding: 5px 8px;
+      background: rgba(255,181,71,0.14);
+      color: #9a5b00;
+      border: 1px solid rgba(255,181,71,0.35);
+    }
+
+    .summary {
+      top: 16px;
+      left: 16px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      line-height: 1.55;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: pre-line;
+    }
+
+    .dark .summary {
+      background: rgba(17, 26, 46, 0.88);
+      color: #dfeafc;
+      border: 1px solid rgba(147, 164, 197, 0.18);
+    }
+
+    .paper .summary,
+    .hybrid .summary {
+      background: rgba(255, 255, 255, 0.9);
+      color: #17355f;
+      border: 1px solid rgba(55, 90, 128, 0.14);
+      box-shadow: 0 12px 24px rgba(17,49,86,0.08);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .panel-chip {
+      position: static;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: rgba(117, 207, 255, 0.1);
+      color: #d9f3ff;
+      border: 1px solid rgba(117, 207, 255, 0.18);
+    }
+
+    .paper .panel-chip,
+    .hybrid .panel-chip {
+      background: rgba(66, 192, 255, 0.08);
+      color: #17426c;
+      border: 1px solid rgba(66, 192, 255, 0.16);
+    }
+
+    .verdict {
+      padding: 14px 20px 18px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--muted);
+      border-top: 1px solid rgba(147, 164, 197, 0.1);
+    }
+
+    .verdict strong {
+      color: white;
+    }
+
+    .paper-wrap {
+      display: grid;
+      grid-template-columns: 1.35fr 0.72fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .side-panel {
+      border-radius: 16px;
+      padding: 14px;
+      background: linear-gradient(180deg, #0f1b31, #16223c);
+      border: 1px solid rgba(147, 164, 197, 0.16);
+      color: var(--ink);
+    }
+
+    .panel-block {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
+      min-height: 92px;
+    }
+
+    .panel-block h4 {
+      margin: 0 0 8px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #8ccdf0;
+    }
+
+    .panel-line {
+      height: 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      background: rgba(255,255,255,0.12);
+    }
+
+    .panel-line.short { width: 54%; }
+    .panel-line.mid { width: 72%; }
+
+    @media (max-width: 1200px) {
+      .grid { grid-template-columns: 1fr; }
+      .paper-wrap { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Psychrometric Chart Art Directions</h1>
+    <p class="subtitle">
+      Comparison focused on the chart canvas only: background, hierarchy, saturation emphasis, process lines, and engineering readability.
+      Direction 3 is the recommended hybrid because it keeps technical clarity on the chart while letting the surrounding app stay dark and premium.
+    </p>
+
+    <div class="grid">
+      <section class="card">
+        <div class="card-header">
+          <div class="eyebrow">Direction 1</div>
+          <h2>Dark Refinement</h2>
+          <p class="desc">Keep the dark canvas, but reduce glow noise and make hierarchy calmer with softer grid, fewer badges, and cleaner line weights.</p>
+        </div>
+        <div class="mockup">
+          <div class="chart-shell dark">
+            <div class="chart-title">Psychrometric Chart</div>
+            <div class="chart-surface">
+              <svg class="curve" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <path d="M0 82 C25 76, 42 65, 58 45 C68 32, 75 18, 82 0" fill="none" stroke="#39c1ff" stroke-width="0.8"/>
+                <path d="M0 89 C26 84, 46 75, 62 58 C73 46, 83 32, 92 16" fill="none" stroke="#556885" stroke-width="0.4"/>
+                <path d="M0 93 C26 89, 48 81, 66 67 C79 56, 91 43, 100 30" fill="none" stroke="#556885" stroke-width="0.4"/>
+                <path d="M34 64 L55 56 L69 44 L82 30" fill="none" stroke="#ffb547" stroke-width="0.8"/>
+                <path d="M34 64 L41 64 L49 64" fill="none" stroke="#7dd9ff" stroke-width="0.7"/>
+                <circle cx="34" cy="64" r="1.4" fill="#ff786a" stroke="#fff" stroke-width="0.5"/>
+                <circle cx="41" cy="64" r="1.4" fill="#ff786a" stroke="#fff" stroke-width="0.5"/>
+                <circle cx="55" cy="56" r="1.4" fill="#ff786a" stroke="#fff" stroke-width="0.5"/>
+                <circle cx="69" cy="44" r="1.4" fill="#ff786a" stroke="#fff" stroke-width="0.5"/>
+                <circle cx="82" cy="30" r="1.4" fill="#ff786a" stroke="#fff" stroke-width="0.5"/>
+              </svg>
+              <div class="summary">RSHF 0.833
+ESHF 0.809
+GSHF 0.655
+BF 0.100</div>
+              <div class="tag" style="left: 31%; top: 61%;">S</div>
+              <div class="tag" style="left: 39%; top: 61%;">ADP</div>
+              <div class="tag" style="left: 53%; top: 53%;">R</div>
+              <div class="tag" style="left: 67%; top: 41%;">M</div>
+              <div class="tag" style="left: 80%; top: 27%;">O</div>
+              <div class="line-tag" style="left: 58%; top: 49%;">Coil</div>
+              <div class="line-tag" style="left: 71%; top: 36%;">Mixing</div>
+              <div class="axis-label x">Dry-bulb temperature</div>
+              <div class="axis-label y">Humidity ratio</div>
+            </div>
+            <div class="chips">
+              <div class="panel-chip">Works with current app theme</div>
+              <div class="panel-chip">Low implementation risk</div>
+            </div>
+          </div>
+        </div>
+        <div class="verdict"><strong>Trade-off:</strong> safer and faster, but the chart still feels more “dashboard” than “engineering instrument”.</div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div class="eyebrow">Direction 2</div>
+          <h2>Technical Paper</h2>
+          <p class="desc">Turn the chart into a bright technical surface, close to lab software and engineering sheets, with dark shell outside the canvas.</p>
+        </div>
+        <div class="mockup">
+          <div class="chart-shell paper">
+            <div class="chart-title">Psychrometric Chart</div>
+            <div class="chart-surface">
+              <svg class="curve" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <path d="M0 82 C25 76, 42 65, 58 45 C68 32, 75 18, 82 0" fill="none" stroke="#2ea8ff" stroke-width="0.9"/>
+                <path d="M0 89 C26 84, 46 75, 62 58 C73 46, 83 32, 92 16" fill="none" stroke="#97afc7" stroke-width="0.45"/>
+                <path d="M0 93 C26 89, 48 81, 66 67 C79 56, 91 43, 100 30" fill="none" stroke="#97afc7" stroke-width="0.45"/>
+                <path d="M34 64 L55 56 L69 44 L82 30" fill="none" stroke="#f6a313" stroke-width="0.85"/>
+                <path d="M34 64 L41 64 L49 64" fill="none" stroke="#3399ff" stroke-width="0.75"/>
+                <circle cx="34" cy="64" r="1.4" fill="#ff6f61" stroke="#fff" stroke-width="0.55"/>
+                <circle cx="41" cy="64" r="1.4" fill="#ff6f61" stroke="#fff" stroke-width="0.55"/>
+                <circle cx="55" cy="56" r="1.4" fill="#ff6f61" stroke="#fff" stroke-width="0.55"/>
+                <circle cx="69" cy="44" r="1.4" fill="#ff6f61" stroke="#fff" stroke-width="0.55"/>
+                <circle cx="82" cy="30" r="1.4" fill="#ff6f61" stroke="#fff" stroke-width="0.55"/>
+              </svg>
+              <div class="summary">RSHF 0.833
+ESHF 0.809
+GSHF 0.655
+BF 0.100</div>
+              <div class="tag" style="left: 31%; top: 61%;">S</div>
+              <div class="tag" style="left: 39%; top: 61%;">ADP</div>
+              <div class="tag" style="left: 53%; top: 53%;">R</div>
+              <div class="tag" style="left: 67%; top: 41%;">M</div>
+              <div class="tag" style="left: 80%; top: 27%;">O</div>
+              <div class="line-tag" style="left: 58%; top: 49%;">Coil</div>
+              <div class="line-tag" style="left: 71%; top: 36%;">Mixing</div>
+              <div class="axis-label x">Dry-bulb temperature</div>
+              <div class="axis-label y">Humidity ratio</div>
+            </div>
+            <div class="chips">
+              <div class="panel-chip">Best engineering readability</div>
+              <div class="panel-chip">Closest to commercial tools</div>
+            </div>
+          </div>
+        </div>
+        <div class="verdict"><strong>Trade-off:</strong> chart quality jumps a lot, but if applied too literally it can feel detached from the rest of the dark app.</div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div class="eyebrow">Direction 3</div>
+          <h2>Hybrid Split Surface</h2>
+          <p class="desc">Bright chart for precision, dark side panel for controls and KPIs. Technical where it matters, premium where the app frame lives.</p>
+        </div>
+        <div class="mockup">
+          <div class="paper-wrap">
+            <div class="chart-shell hybrid">
+              <div class="chart-title">Psychrometric Chart</div>
+              <div class="chart-surface">
+                <svg class="curve" viewBox="0 0 100 100" preserveAspectRatio="none">
+                  <path d="M0 82 C25 76, 42 65, 58 45 C68 32, 75 18, 82 0" fill="none" stroke="#27b4ff" stroke-width="1"/>
+                  <path d="M0 89 C26 84, 46 75, 62 58 C73 46, 83 32, 92 16" fill="none" stroke="#94abc4" stroke-width="0.42"/>
+                  <path d="M0 93 C26 89, 48 81, 66 67 C79 56, 91 43, 100 30" fill="none" stroke="#94abc4" stroke-width="0.42"/>
+                  <path d="M34 64 L55 56 L69 44 L82 30" fill="none" stroke="#f7a919" stroke-width="0.88"/>
+                  <path d="M34 64 L41 64 L49 64" fill="none" stroke="#2a9fff" stroke-width="0.76"/>
+                  <circle cx="34" cy="64" r="1.4" fill="#ff705f" stroke="#fff" stroke-width="0.55"/>
+                  <circle cx="41" cy="64" r="1.4" fill="#ff705f" stroke="#fff" stroke-width="0.55"/>
+                  <circle cx="55" cy="56" r="1.4" fill="#ff705f" stroke="#fff" stroke-width="0.55"/>
+                  <circle cx="69" cy="44" r="1.4" fill="#ff705f" stroke="#fff" stroke-width="0.55"/>
+                  <circle cx="82" cy="30" r="1.4" fill="#ff705f" stroke="#fff" stroke-width="0.55"/>
+                </svg>
+                <div class="summary">RSHF 0.833
+ESHF 0.809
+GSHF 0.655
+BF 0.100</div>
+                <div class="tag" style="left: 31%; top: 61%;">S</div>
+                <div class="tag" style="left: 39%; top: 61%;">ADP</div>
+                <div class="tag" style="left: 53%; top: 53%;">R</div>
+                <div class="tag" style="left: 67%; top: 41%;">M</div>
+                <div class="tag" style="left: 80%; top: 27%;">O</div>
+                <div class="line-tag" style="left: 58%; top: 49%;">Coil</div>
+                <div class="line-tag" style="left: 71%; top: 36%;">Mixing</div>
+                <div class="axis-label x">Dry-bulb temperature</div>
+                <div class="axis-label y">Humidity ratio</div>
+              </div>
+            </div>
+
+            <aside class="side-panel">
+              <div class="panel-block">
+                <h4>Start Conditions</h4>
+                <div class="panel-line"></div>
+                <div class="panel-line short"></div>
+                <div class="panel-line mid"></div>
+              </div>
+              <div class="panel-block">
+                <h4>Process Stack</h4>
+                <div class="panel-line mid"></div>
+                <div class="panel-line short"></div>
+                <div class="panel-line"></div>
+              </div>
+              <div class="panel-block">
+                <h4>Key Loads</h4>
+                <div class="panel-line short"></div>
+                <div class="panel-line short"></div>
+                <div class="panel-line mid"></div>
+              </div>
+            </aside>
+          </div>
+        </div>
+        <div class="verdict"><strong>Recommended:</strong> best balance between commercial-tool clarity and your app’s existing premium dark shell.</div>
+      </section>
+    </div>
+  </div>
+</body>
+</html>

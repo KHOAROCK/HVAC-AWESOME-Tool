@@ -48,6 +48,21 @@ def render_smoke_room():
                 st.write(f"- Thể tích khói phòng: `{fmt_m3h(res.Q_room_m3h)}`")
                 st.write(f"- Khối lượng khói G: `{fmt_kgh(res.G_kgh)}`")
                 st.write(f"- 10% rò rỉ ống: `{fmt_m3h(res.G_duct_m3h)}`")
+                
+            st.markdown("---")
+            if st.button("📤 Đưa vào Export", key="export_smoke_room", type="secondary"):
+                if 'export_mgr' in st.session_state:
+                    export_data = {
+                        "Diện tích A (m2)": A if A else "N/A (Có Sprinkler)",
+                        "Có Sprinkler": "Có" if has_spr else "Không",
+                        "Khoảng cách sàn-khói y (m)": y,
+                        "Hệ số Ks": Ks,
+                        "Chu vi cháy Pf (m)": res.Pf_used,
+                        "Lưu lượng quạt Qf (m3/h)": res.Q_fan_m3h,
+                        "Lưu lượng bù Qmakeup (m3/h)": res.Q_makeup_m3h
+                    }
+                    st.session_state.export_mgr.add_item("smoke_room", export_data)
+                    st.toast("Đã thêm vào bộ đệm Export (Hút khói phòng)")
 
     except Exception as e:
         st.error(f"Lỗi: {e}")

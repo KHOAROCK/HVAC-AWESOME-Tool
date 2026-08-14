@@ -1,82 +1,153 @@
 {
-    "Diffuser Rectangular": {
+    "diffuser_4_huong": {
+        "name_vi": "Diffuser 4 hướng",
+        "name_en": "4-way Diffuser",
         "offset_mm": 150,
         "free_area_percent": 70,
-        "v_face_min": 1.5,
-        "v_face_max": 2.5,
-        "application": "Cấp lạnh",
-        "description": "Miệng gió khuếch tán"
+        "velocity_by_application": {
+            "cap_lanh": {"min": 1.5, "max": 2.5}
+        },
+        "ceiling_types": ["lapphong_600x600"],
+        "size_hints": {
+            "standard_ktm": ["600x600", "500x500"],
+            "neck_rule": "KTM = KTC + 150mm"
+        },
+        "slot_neck_h_mm": null,
+        "slot_length_range_mm": null,
+        "flex_duct_max_dia_mm": null,
+        "linear_heights_mm": null,
+        "notes": "Lắp đồng bộ kích thước tấm trần laphong"
     },
-    "Single blade grille": {
+    "mieng_1_lop": {
+        "name_vi": "Miệng 1 lớp",
+        "name_en": "Single blade grille",
         "offset_mm": 50,
         "free_area_percent": 75,
-        "v_face_min": 1.0,
-        "v_face_max": 2.5,
-        "application": "Hồi gió lạnh / Thải gió",
-        "description": "Miệng gió 1 lớp"
+        "velocity_by_application": {
+            "hoi_lanh": {"min": 1.0, "max": 2.0},
+            "thai_gio": {"min": 1.5, "max": 2.5}
+        },
+        "ceiling_types": ["lapphong_600x600", "thach_cao_chet", "giat_cap", "giat_cap_nha_hang"],
+        "size_hints": {
+            "neck_rule": "KTM = KTC + 50mm"
+        },
+        "slot_neck_h_mm": null,
+        "slot_length_range_mm": null,
+        "flex_duct_max_dia_mm": null,
+        "linear_heights_mm": null,
+        "notes": "Phổ biến dùng làm miệng hồi hoặc thải"
     },
-    "Louver": {
+    "sot_trung": {
+        "name_vi": "Sọt trứng",
+        "name_en": "Egg crate grille",
         "offset_mm": 50,
-        "free_area_percent": 50,
-        "v_face_min": 0.5,
-        "v_face_max": 2.5,
-        "application": "Thải gió ra ngoài trời / Lấy gió ngoài trời vào",
-        "description": "Miệng lấy/thải gió ngoài trời"
+        "free_area_percent": 80,
+        "velocity_by_application": {
+            "hoi_lanh": {"min": 1.0, "max": 2.0},
+            "thai_gio": {"min": 1.5, "max": 2.5}
+        },
+        "ceiling_types": ["lapphong_600x600"],
+        "size_hints": {
+            "neck_rule": "KTM = KTC + 50mm"
+        },
+        "slot_neck_h_mm": null,
+        "slot_length_range_mm": null,
+        "flex_duct_max_dia_mm": null,
+        "linear_heights_mm": null,
+        "notes": "Độ thông thoáng cao nhất"
     },
-    "Linear Slot": {
+    "slot_2": {
+        "name_vi": "2 Slot",
+        "name_en": "Linear Slot 2",
         "offset_mm": 40,
         "free_area_percent": 38,
-        "v_face_min": 1.5,
-        "v_face_max": 2.0,
-        "application": "Cấp/hồi gió lạnh",
-        "description": "Miệng gió dài dạng khe"
+        "velocity_by_application": {
+            "cap_lanh": {"min": 1.5, "max": 3.0},
+            "hoi_lanh": {"min": 1.5, "max": 3.0}
+        },
+        "ceiling_types": ["thach_cao_chet"],
+        "size_hints": {
+            "neck_rule": "KTC = L x 90mm"
+        },
+        "slot_neck_h_mm": 90,
+        "slot_length_range_mm": [800, 1200],
+        "flex_duct_max_dia_mm": 150,
+        "linear_heights_mm": null,
+        "notes": "Trần \u2264 3.3m: V=1.5~2.0 m/s; Trần > 3.3m: V=2.5~3.0 m/s"
     },
-    "Linear grille bar": {
+    "slot_3": {
+        "name_vi": "3 Slot",
+        "name_en": "Linear Slot 3",
+        "offset_mm": 40,
+        "free_area_percent": 38,
+        "velocity_by_application": {
+            "cap_lanh": {"min": 1.5, "max": 3.0},
+            "hoi_lanh": {"min": 1.5, "max": 3.0}
+        },
+        "ceiling_types": ["thach_cao_chet", "giat_cap_nha_hang"],
+        "size_hints": {
+            "neck_rule": "KTC = L x 140mm"
+        },
+        "slot_neck_h_mm": 140,
+        "slot_length_range_mm": [1200, 2000],
+        "flex_duct_max_dia_mm": 200,
+        "linear_heights_mm": null,
+        "notes": "Trần \u2264 3.3m: V=1.5~2.0 m/s; Trần > 3.3m: V=2.5~3.0 m/s"
+    },
+    "linear_grille_bar": {
+        "name_vi": "Linear Grille Bar",
+        "name_en": "Linear grille bar",
         "offset_mm": 50,
         "free_area_percent": 65,
-        "v_face_min": 1.5,
-        "v_face_max": 2.5,
-        "application": "Cấp/hồi gió lạnh",
-        "description": "Miệng gió dài thổi ngang"
+        "velocity_by_application": {
+            "cap_lanh": {"min": 1.5, "max": 2.5},
+            "hoi_lanh": {"min": 1.5, "max": 2.5}
+        },
+        "ceiling_types": ["thach_cao_chet", "giat_cap"],
+        "size_hints": {
+            "neck_rule": "KTM = KTC + 50mm"
+        },
+        "slot_neck_h_mm": null,
+        "slot_length_range_mm": [1200, 2000],
+        "flex_duct_max_dia_mm": null,
+        "linear_heights_mm": [150, 200, 250],
+        "notes": "Miệng gió dài thổi ngang"
     },
-    "Other grille": {
+    "louver": {
+        "name_vi": "Louver",
+        "name_en": "Louver",
         "offset_mm": 50,
         "free_area_percent": 50,
-        "v_face_min": 1.0,
-        "v_face_max": 3.0,
-        "application": "Tùy chỉnh",
-        "description": "Loại khác (tùy theo catalogue)"
+        "velocity_by_application": {
+            "tuoi_vao": {"min": 1.5, "max": 2.0},
+            "thai_ra": {"min": 2.0, "max": 2.5}
+        },
+        "ceiling_types": ["ngoai_troi"],
+        "size_hints": {
+            "neck_rule": "KTM = KTC + 50mm"
+        },
+        "slot_neck_h_mm": null,
+        "slot_length_range_mm": null,
+        "flex_duct_max_dia_mm": null,
+        "linear_heights_mm": null,
+        "notes": "Lấy/thải gió ngoài trời"
     },
-    "MG 4 HUONG ": {
+    "tuy_chinh": {
+        "name_vi": "Tùy chỉnh",
+        "name_en": "Custom",
         "offset_mm": 50,
-        "free_area_percent": 60,
-        "v_face_min": 1.0,
-        "v_face_max": 2.5,
-        "application": "Cấp",
-        "description": "User defined"
-    },
-    "SINGLE BLADE GRILLE": {
-        "offset_mm": 50,
-        "free_area_percent": 75,
-        "v_face_min": 1.0,
-        "v_face_max": 1.5,
-        "application": "hồi gió lạnh",
-        "description": "User defined"
-    },
-    "MG SỌT TRỨNG 2": {
-        "offset_mm": 50,
-        "free_area_percent": 80,
-        "v_face_min": 1.0,
-        "v_face_max": 2.5,
-        "application": "THẢI GIÓ /  MẶT CÁCH CỔ 50MM",
-        "description": "User defined"
-    },
-    "MG SỌT TRỨNG ": {
-        "offset_mm": 50,
-        "free_area_percent": 80,
-        "v_face_min": 1.0,
-        "v_face_max": 1.75,
-        "application": "THẢI GIÓ /  MẶT CÁCH CỔ 50MM",
-        "description": "User defined"
+        "free_area_percent": 50,
+        "velocity_by_application": {
+            "tuy_chinh": {"min": 1.0, "max": 3.0}
+        },
+        "ceiling_types": [],
+        "size_hints": {
+            "neck_rule": "Tùy chọn"
+        },
+        "slot_neck_h_mm": null,
+        "slot_length_range_mm": null,
+        "flex_duct_max_dia_mm": null,
+        "linear_heights_mm": null,
+        "notes": "Loại khác (tùy theo catalogue)"
     }
 }

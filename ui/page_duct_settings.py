@@ -60,12 +60,16 @@ def render_duct_settings():
             if st.form_submit_button("Lưu Miệng Gió"):
                 if new_g_name:
                     new_g_data = {
+                        "name_vi": new_g_name,
+                        "name_en": new_g_name,
                         "offset_mm": 50,
                         "free_area_percent": new_g_fa,
-                        "v_face_min": 1.0,
-                        "v_face_max": new_g_vmax,
-                        "application": new_g_app,
-                        "description": "User defined"
+                        "velocity_by_application": {
+                            "mac_dinh": {"min": 1.0, "max": new_g_vmax}
+                        },
+                        "ceiling_types": [],
+                        "size_hints": {"neck_rule": "User defined"},
+                        "notes": f"Ứng dụng: {new_g_app}"
                     }
                     DBManager.add_grille(new_g_name, new_g_data)
                     st.success(f"Đã lưu {new_g_name}")
@@ -76,7 +80,11 @@ def render_duct_settings():
         curr_grilles = DBManager.get_grilles()
         for g_name, g_data in curr_grilles.items():
             gc1, gc2 = st.columns([4, 1])
-            gc1.write(f"**{g_name}** — FA: `{g_data['free_area_percent']}%`, Vmax: `{g_data['v_face_max']} m/s`")
+            # Lấy thông tin vận tốc từ cấu trúc mới
+            v_info = g_data.get("velocity_by_application", {})
+            v_desc = ", ".join([f"{k}: {v['max']}m/s" for k, v in v_info.items()]) if v_info else "N/A"
+            
+            gc1.write(f"**{g_data.get('name_vi', g_name)}** — FA: `{g_data['free_area_percent']}%`, Vmax: `{v_desc}`")
             if gc2.button("Xóa", key=f"del_g_set_{g_name}"):
                 DBManager.delete_grille(g_name)
                 st.rerun()

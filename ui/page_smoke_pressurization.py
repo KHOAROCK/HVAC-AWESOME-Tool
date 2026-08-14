@@ -63,5 +63,20 @@ def render_smoke_pressurization():
                 st.write(f"- Lưu lượng PRD: `{fmt_m3s(res.Q_prd_m3s)}`")
                 st.write(f"- Kích thước PRD vuông: `{res.prd_square_size_mm:,.0f} x {res.prd_square_size_mm:,.0f} mm`")
 
+            st.markdown("---")
+            if st.button("📤 Đưa vào Export", key="export_smoke_pressurization", type="secondary"):
+                if 'export_mgr' in st.session_state:
+                    export_data = {
+                        "Đối tượng tạo áp": subtype,
+                        "Cửa WxH (m)": f"{W/1000} x {H/1000}",
+                        "ΔP (Pa)": dp,
+                        "Số cửa mở đồng thời": n_open,
+                        "Lưu lượng quạt Qf (m3/h)": res.Q_fan_m3h,
+                        "Lực mở cửa (N)": res.door_force_N,
+                        "Kích thước PRD (mm)": f"{res.prd_square_size_mm:,.0f} x {res.prd_square_size_mm:,.0f}"
+                    }
+                    st.session_state.export_mgr.add_item("pressurization", export_data)
+                    st.toast("Đã thêm vào bộ đệm Export (Tạo áp)")
+
     except Exception as e:
         st.error(f"Lỗi: {e}")

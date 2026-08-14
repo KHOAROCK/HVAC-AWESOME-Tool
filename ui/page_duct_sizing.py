@@ -1,310 +1,481 @@
+"""
+page_duct_sizing.py — Thiết kế ống gió (Duct Sizing)
+Tính toán đường kính/kích thước ống, trở lực ma sát, phụ kiện
+và quản lý mạng lưới theo nhánh để xuất BOM/BOQ.
+"""
 import streamlit as st
 import pandas as pd
 from core.solver import DuctSolver
-from core.network_builder import NetworkBuilder
 from core.db_manager import DBManager
-from core.terminal_sizing import get_grille_info, TerminalSizer
-from ui.page_tree import render_tree
+from core.terminal_sizing import TerminalSizer
+from core.fitting_loss import calc_fitting_loss, calc_flex_duct_loss, calc_branch_pressure
+from data.experience_tables import (
+    SUPPLY_FITTING_PA, RETURN_FITTING_PA,
+    FITTING_DISPLAY_NAMES, FIXED_LOSSES, SAFETY_FACTOR, SYSTEM_FITTING_MAP
+)
+
+from ui.components.size_suggest_panel import render_size_suggest_panel
+
+# ─────────────────────────────────────────────────────────────
+# HELPERS
+# ─────────────────────────────────────────────────────────────
+
+def _init_state():
+    """Khởi tạo session state nếu chưa có."""
+    if "network" not in st.session_state:
+        # Dict of {branch_name: [segment_dict, ...]}
+        st.session_state.network = {}
+    if "active_branch" not in st.session_state:
+        st.session_state.active_branch = "Main Duct"
+
+
+def _get_fittings_for_system(system: str) -> dict:
+    return SYSTEM_FITTING_PA if system in ["supply", "fresh"] else RETURN_FITTING_PA
+
+
+def _status_box(label: str, value: str, unit: str = "", color: str = "#00d4ff"):
+    return f"""<div style="background:#1a1c24;padding:10px 14px;border-radius:8px;
+border-left:4px solid {color};margin-bottom:8px;">
+<span style="color:#aaa;font-size:0.8rem">{label}</span><br/>
+<span style="color:{color};font-size:1.3rem;font-weight:bold">{value}</span>
+<span style="color:#888;font-size:0.85rem"> {unit}</span></div>"""
+
+
+# ─────────────────────────────────────────────────────────────
+# MAIN RENDER
+# ─────────────────────────────────────────────────────────────
 
 def render_duct_sizing():
-    st.header("🧮 HVAC Calculator & Builder")
+    _init_state()
+    st.markdown("""
+    <h2 style="margin-bottom:0">🧮 Thiết Kế Ống Gió</h2>
+    <p style="color:#888;margin-top:4px;font-size:0.9rem">
+        Sizing | Phụ kiện | Quản lý Mạng lưới | Xuất BOM/BOQ
+    </p>""", unsafe_allow_html=True)
 
-    # Initialize Manual Storage in session state if not exists
-    if 'manual_segments' not in st.session_state:
-        st.session_state.manual_segments = []
-    if 'results' not in st.session_state:
-        st.session_state.results = []
-    if 'network_data' not in st.session_state:
-        st.session_state.network_data = None
+    tab_size, tab_network = st.tabs(["⚙️ Tính toán & Thêm vào Nhánh", "📊 Mạng lưới & BOM"])
 
-    tab_input, tab_tree, tab_results = st.tabs([
-        "📥 Nhập liệu & Tính toán", 
-        "🌳 Sơ đồ cây (Tree View)", 
-        "📊 Kết quả (Results)"
-    ])
+    # ══════════════════════════════════════════════════════════
+    # TAB 1: TÍNH TOÁN + ADD TO BRANCH
+    # ══════════════════════════════════════════════════════════
+    with tab_size:
+        col_env, col_calc = st.columns([1, 2.2])
 
-    with tab_input:
-        # --- UI LAYOUT: 2 Columns ---
-        col_env, col_calc = st.columns([1.2, 2])
-    
-        # ==========================================
-        # LEFT COLUMN: ENVIRONMENT & SETTINGS
-        # ==========================================
+        # ── LEFT: Environment & Settings ──
         with col_env:
-            st.markdown("### ⚙️ Môi chất & Vật liệu")
-        
-            temp = st.number_input("Nhiệt độ gió trong ống (°C)", value=20, key="sizing_temp")
-        
+            st.markdown("#### 🌍 Môi chất & Vật liệu")
+            temp = st.number_input("Nhiệt độ gió (°C)", value=20, key="sizing_temp")
             all_materials = DBManager.get_materials()
-            mat_display = st.selectbox(
-                "Vật liệu ống", 
+            mat_key = st.selectbox(
+                "Vật liệu ống",
                 options=list(all_materials.keys()),
-                format_func=lambda x: all_materials[x].get('name', x),
+                format_func=lambda x: all_materials[x].get("name", x),
                 key="sizing_mat"
             )
-            mat_key = mat_display
-        
-            target_fric = st.number_input("Ma sát mục tiêu (Pa/m) - Dùng cho Auto", value=0.8, step=0.1, key="sizing_fric")
-        
-            # Init Solver to get fluid properties
+            target_fric = st.number_input(
+                "Ma sát mục tiêu (Pa/m)", value=1.0, step=0.1, key="sizing_fric"
+            )
+            st.caption("💡 Thương mại: 0.7–1.0 | Khói/Công nghiệp: 1.5–3.0")
+
             solver = DuctSolver(temp_c=temp)
-            rho = solver.fluid.rho.to('kg/m**3').magnitude
-            mu = solver.fluid.mu.to('Pa*s').magnitude
-        
+            rho = solver.fluid.rho.to("kg/m**3").magnitude
+            mu  = solver.fluid.mu.to("Pa*s").magnitude
+            st.caption(f"ρ = `{rho:.4f} kg/m³` | μ = `{mu:.2e} Pa·s`")
+
             st.markdown("---")
-            st.markdown(f"**Density (ρ):** `{rho:.4f} kg/m³`")
-            st.markdown(f"**Dynamic Viscosity (μ):** `{mu:.2e} Pa·s`")
-    
-        # ==========================================
-        # RIGHT COLUMN: CALCULATOR & ADD NODE
-        # ==========================================
+            st.markdown("#### 🏷️ Loại hệ thống")
+            system_type = st.radio(
+                "Hệ", ["supply", "return", "exhaust", "fresh"],
+                format_func=lambda x: {
+                    "supply": "🔵 Cấp gió",
+                    "return": "🟡 Hồi gió",
+                    "exhaust": "🔴 Thải gió",
+                    "fresh": "🟢 Cấp gió tươi"
+                }[x],
+                key="sizing_system"
+            )
+
+        # ── RIGHT: Calculation ──
         with col_calc:
-            calc_mode = st.radio("Chế độ tính toán", ["Ống gió (Duct)", "Miệng gió (Air Terminal)"], horizontal=True, key="sizing_mode")
-            st.markdown("---")
-        
-            if calc_mode == "Ống gió (Duct)":
-                st.markdown("### 📐 Thông số ống dẫn")
-            
-                shape = st.radio("Hình dạng ống", ["Rectangular Duct", "Round Duct"], horizontal=True, key="sizing_shape")
-            
-                col_q, col_w, col_h = st.columns(3)
-                with col_q:
-                    flow = st.number_input("Air flow (Q) [l/s]", min_value=1, value=300, key="duct_flow")
-            
-                if shape == "Rectangular Duct":
-                    with col_w:
-                        width = st.number_input("Width (W) [mm]", min_value=50, value=300, step=50, key="duct_w")
-                    with col_h:
-                        auto_h = st.checkbox("Tính H tự động", value=True, key="duct_auto_h")
-                        if auto_h:
-                            temp_res = solver.size_rectangular(flow, target_fric, width_mm=width, material=mat_key)
-                            height = st.number_input("Height (H) [mm]", value=int(temp_res['height_mm']), disabled=True, key="duct_h_auto")
-                        else:
-                            height = st.number_input("Height (H) [mm]", min_value=50, value=250, step=50, key="duct_h_man")
-                
-                    res = solver.size_rectangular(flow, target_friction_pa_m=0, width_mm=width, height_mm=height, material=mat_key)
-                
-                else:
-                    with col_w:
-                        is_flex = mat_key.lower() == "flexible_duct" or "flexible" in mat_key.lower()
-                        auto_d = st.checkbox("Tính D tự động", value=True, key="duct_auto_d")
-                        flex_sizes = [100, 150, 200, 250, 300, 350]
-                        
-                        if auto_d:
-                            temp_res = solver.size_circular(flow, target_fric, material=mat_key)
-                            calc_d = int(temp_res['diameter_mm'])
-                            if is_flex:
-                                diameter = next((s for s in flex_sizes if s >= calc_d), flex_sizes[-1])
-                                st.number_input("Diameter (D) [mm]", value=diameter, disabled=True, key="duct_d_auto_flex")
-                            else:
-                                diameter = st.number_input("Diameter (D) [mm]", value=calc_d, disabled=True, key="duct_d_auto")
-                        else:
-                            if is_flex:
-                                diameter = st.selectbox("Diameter (D) [mm]", flex_sizes, index=2, key="duct_d_man_flex")
-                            else:
-                                diameter = st.number_input("Diameter (D) [mm]", min_value=50, value=250, step=50, key="duct_d_man")
-                    
-                    if is_flex:
-                        st.markdown("""
-                            <div style="background-color: #1a1c24; padding: 15px; border-radius: 8px; border-left: 5px solid #00d4ff; margin-bottom: 20px;">
-                                <h5 style="color: #00d4ff; margin-top: 0;">📜 HƯỚNG DẪN THIẾT KẾ ỐNG MỀM</h5>
-                                <table style="width: 100%; color: #e0e0e0; font-size: 0.9rem;">
-                                    <tr><td>Ø100</td><td>➔</td><td><b>L ≤ 1.0 m</b></td></tr>
-                                    <tr><td>Ø150</td><td>➔</td><td><b>L ≤ 1.5 m</b></td></tr>
-                                    <tr><td>Ø200</td><td>➔</td><td><b>L ≤ 2.0 m</b></td></tr>
-                                    <tr><td>Ø250 - Ø350</td><td>➔</td><td><b>L ≤ 3.0 m</b></td></tr>
-                                </table>
-                            </div>
-                        """, unsafe_allow_html=True)
-                
-                    from core.fitting_db import get_material_roughness
-                    from hvac.fluid_flow import Duct, Circular
-                    from hvac import Quantity as Q_
-                    roughness = get_material_roughness(mat_key)
-                    duct = Duct.create(
-                        length=Q_(1, 'm'),
-                        fluid=solver.fluid,
-                        cross_section=Circular.create(internal_diameter=Q_(diameter, 'mm')),
-                        volume_flow_rate=Q_(flow, 'L/s'),
-                        wall_roughness=Q_(roughness, 'mm')
-                    )
-                    res = {
-                        'velocity_m_s': duct.velocity.to('m/s').magnitude,
-                        'friction_pa_m': duct.specific_pressure_drop.to('Pa/m').magnitude,
-                        'equiv_diameter_mm': diameter
-                    }
+            shape = st.radio(
+                "Hình dạng ống",
+                ["Rectangular Duct", "Round Duct"],
+                horizontal=True, key="sizing_shape"
+            )
 
-                st.markdown("---")
-                o1, o2, o3 = st.columns(3)
-                vel = res['velocity_m_s']
-                fric = res['friction_pa_m']
-                o1.metric("Velocity (V)", f"{vel:.3f} m/s")
-                o2.metric("Equivalent Dia (De)", f"{res['equiv_diameter_mm']:.1f} mm")
-                o3.metric("Friction loss", f"{fric:.3f} Pa/m")
+            col_q, col_u, col_w, col_h = st.columns([1.5, 1, 1, 1])
+            with col_q:
+                q_val = st.number_input("Lưu lượng Q", min_value=0.0, value=300.0, step=10.0, key="duct_q_input")
+            with col_u:
+                q_unit = st.selectbox("Đơn vị", ["L/s", "m³/h", "m³/min"], key="duct_q_unit")
             
-                if vel > 8 or fric > 1.2:
-                    st.warning("⚠️ Ồn, tổn thất áp cao phù hợp thông gió sự cố, công nghiệp")
-                elif vel < 6 and fric <= 1.0:
-                    st.success("✅ Phù hợp điều kiện tiện nghi")
-                else:
-                    st.info("ℹ️ Chấp nhận được ở một số khu vực")
+            # Conversion logic
+            if q_unit == "L/s":
+                flow_ls = q_val
+            elif q_unit == "m³/h":
+                flow_ls = q_val / 3.6
+            else: # m³/min
+                flow_ls = q_val * 1000 / 60
+            
+            flow_m3h = flow_ls * 3.6
 
-                st.markdown("### ➕ Thêm vào mạng lưới")
-                with st.form("add_segment_form", clear_on_submit=False):
-                    col_f1, col_f2, col_f3 = st.columns(3)
-                    with col_f1:
-                        id_seg = st.text_input("ID", value=f"S{len(st.session_state.manual_segments)+1}")
-                    with col_f2:
-                        from_n = st.text_input("Từ Node", value="AHU" if not st.session_state.manual_segments else st.session_state.manual_segments[-1]['to_node'])
-                    with col_f3:
-                        to_n = st.text_input("Đến Node")
-                    length = st.number_input("Chiều dài đoạn ống (m)", min_value=0.1, value=5.0)
-                    if st.form_submit_button("Thêm đoạn ống"):
-                        if id_seg and from_n and to_n:
-                            seg_data = {
-                                'segment_id': id_seg, 'from_node': from_n, 'to_node': to_n,
-                                'flow_l_s': flow, 'length_m': length,
-                                'shape': "rectangular" if shape == "Rectangular Duct" else "circular",
-                                'material': mat_key, 'type': 'duct'
-                            }
-                            if shape == "Rectangular Duct": seg_data['width_mm'] = width
-                            else: seg_data['width_mm'] = diameter
-                            st.session_state.manual_segments.append(seg_data)
-                            st.success(f"Đã thêm {id_seg} vào hệ thống!")
-                            st.rerun()
-        
-            else:
-                # AIR TERMINAL MODE
-                st.markdown("### 🌀 Thông số miệng gió")
-                all_grilles = DBManager.get_grilles()
-                grille_types = list(all_grilles.keys())
-                g_type = st.selectbox("Grille type", grille_types, key="term_type")
-                g_info = get_grille_info(g_type)
-                
-                v_max = g_info['v_face_max']
-                fa_pct = g_info['free_area_percent']
-                
-                st.info(f"**Thông số chuẩn:** Vmax = {v_max} m/s | Free Area = {fa_pct}%")
-            
-                st.markdown("**Kích thước cổ miệng gió (Neck Size)**")
-                col_n1, col_n2 = st.columns(2)
-                with col_n1:
-                    neck_w = st.number_input("Neck width W (mm)", min_value=50, value=450, step=50, key="term_w")
-                with col_n2:
-                    neck_h = st.number_input("Neck height H (mm)", min_value=50, value=450, step=50, key="term_h")
-                
-                # --- NEW: QUICK SIZING (STANDARD FLOW) ---
-                neck_area = (neck_w / 1000.0) * (neck_h / 1000.0)
-                std_flow_m3h = v_max * neck_area * (fa_pct / 100.0) * 3600
-                std_flow_ls = std_flow_m3h / 3.6
-                
-                real_flow_per_unit = 0.0 # Initialize to avoid NameError
-                
-                st.markdown(f"""
-                    <div style="background-color: #1a1c24; padding: 15px; border-radius: 8px; border: 1px solid #00d4ff; margin-bottom: 20px;">
-                        <span style="color: #00d4ff; font-weight: bold;">🎯 Năng suất chuẩn (tại {v_max} m/s):</span><br>
-                        <span style="font-size: 1.2rem; font-weight: bold;">{std_flow_ls:.1f} L/s</span> 
-                        <span style="color: #888;">({std_flow_m3h:.0f} m³/h)</span>
-                    </div>
-                """, unsafe_allow_html=True)
-                
-                st.markdown("#### ⚡ Chia nhanh số lượng miệng")
-                qc1, qc2 = st.columns(2)
-                with qc1:
-                    total_room_flow = st.number_input("Tổng lưu lượng phòng (L/s)", min_value=0.0, value=0.0, step=10.0, key="quick_total_flow")
-                
-                if total_room_flow > 0:
-                    theo_units = total_room_flow / std_flow_ls
-                    with qc2:
-                        actual_units = st.number_input("Số lượng miệng thực tế", min_value=1, value=max(1, round(theo_units)), key="quick_units")
-                    
-                    real_flow_per_unit = total_room_flow / actual_units
-                    real_vel = (real_flow_per_unit / 1000.0) / (neck_area * (fa_pct / 100.0))
-                    
-                    st.success(f"Gợi ý lý thuyết: **{theo_units:.2f}** miệng. Ông chọn: **{actual_units}** miệng.")
-                    
-                    c_r1, c_r2 = st.columns(2)
-                    c_r1.metric("Lưu lượng thực/miệng", f"{real_flow_per_unit:.1f} L/s")
-                    c_r2.metric("Vận tốc thực tế", f"{real_vel:.2f} m/s", delta=f"{real_vel - v_max:.2f}" if real_vel > v_max else None, delta_color="inverse")
-                    
-                    if real_vel > v_max:
-                        st.error(f"⚠️ Vận tốc {real_vel:.2f} m/s vượt ngưỡng {v_max} m/s. Nên tăng số lượng miệng hoặc kích thước!")
+            # ── Quick Size Suggester ──────────────────────────────────────
+            _suggest_shape = "round" if shape == "Round Duct" else "rect"
+            render_size_suggest_panel(
+                shape=_suggest_shape,
+                flow_ls=float(flow_ls),
+                target_pa_m=target_fric,
+                material=mat_key,
+                temp_c=float(temp),
+                key_w="duct_w",
+                key_h_man="duct_h_man",
+                key_auto_h="duct_auto_h",
+                key_d_man="duct_d_man",
+                key_auto_d="duct_auto_d",
+            )
+            # ─────────────────────────────────────────────────────────────
+
+            if shape == "Rectangular Duct":
+                with col_w:
+                    width = st.number_input("Width W (mm)", min_value=50, value=300, step=50, key="duct_w")
+                with col_h:
+                    auto_h = st.checkbox("Tính H tự động", value=True, key="duct_auto_h")
+                    if auto_h:
+                        tmp = solver.size_rectangular(flow_ls, target_fric, width_mm=width, material=mat_key)
+                        height = st.number_input("Height H (mm)", value=int(tmp["height_mm"]), disabled=True, key="duct_h_auto")
                     else:
-                        st.info("✅ Vận tốc nằm trong ngưỡng cho phép.")
-                
-                st.markdown("---")
-                st.markdown("#### 🔍 Kiểm tra miệng gió đơn lẻ")
-                flow_term = st.number_input("Airflow Q (Check đơn lẻ) [l/s]", min_value=1, value=int(real_flow_per_unit) if total_room_flow > 0 else 275, key="term_flow_input")
-            
-                face_vel = TerminalSizer.calculate_face_velocity(flow_term, neck_w, neck_h, fa_pct)
-                status, msg = TerminalSizer.evaluate_grille(g_type, face_vel)
-            
-                st.markdown(f"<h4 style='text-align: center;'>Face Velocity: <span style='color: #00d4ff;'>{face_vel:.2f} m/s</span></h4>", unsafe_allow_html=True)
-                if status == "success":
-                    st.success(msg)
-                else:
-                    st.error(msg)
+                        height = st.number_input("Height H (mm)", min_value=50, value=250, step=50, key="duct_h_man")
 
-                st.markdown("### ➕ Thêm vào mạng lưới")
-                with st.form("add_terminal_form", clear_on_submit=False):
-                    col_f1, col_f2 = st.columns(2)
-                    with col_f1:
-                        id_seg = st.text_input("ID (Tên Terminal)", value=f"Diffuser_{len(st.session_state.manual_segments)+1}")
-                    with col_f2:
-                        from_n = st.text_input("Gắn vào Node", value="branchA" if not st.session_state.manual_segments else st.session_state.manual_segments[-1]['to_node'])
-                    if st.form_submit_button("Thêm Miệng Gió"):
-                        if id_seg and from_n:
-                            seg_data = {
-                                'segment_id': id_seg, 'from_node': from_n, 'to_node': id_seg,
-                                'flow_l_s': flow_term, 'length_m': 0.1, 'shape': "rectangular",
-                                'material': mat_key, 'width_mm': neck_w, 'type': 'terminal', 'grille_type': g_type
-                            }
-                            st.session_state.manual_segments.append(seg_data)
-                            st.success(f"Đã thêm miệng gió {id_seg} vào hệ thống!")
-                            st.rerun()
+                res = solver.size_rectangular(flow_ls, 0, width_mm=width, height_mm=height, material=mat_key)
 
-        st.divider()
-        col_list, col_calc_btn = st.columns([3, 1])
-        with col_list:
-            st.markdown("### 📋 Danh sách đoạn ống trong hệ thống")
-            if st.session_state.manual_segments:
-                st.dataframe(pd.DataFrame(st.session_state.manual_segments), use_container_width=True)
-                if st.button("🗑️ Xóa hệ thống"):
-                    st.session_state.manual_segments = []
-                    st.rerun()
-    
-        with col_calc_btn:
-            st.markdown("### 🚀 Tính toán Tree View")
-            if st.button("BUILD NETWORK", use_container_width=True, type="primary"):
-                with st.spinner("Đang tính toán toàn bộ hệ thống..."):
-                    try:
-                        builder = NetworkBuilder(temp_c=temp)
-                        if st.session_state.manual_segments:
-                            network, results = builder.from_data(st.session_state.manual_segments, target_friction=target_fric)
-                            st.session_state.network_data = network
-                            st.session_state.results = results
-                            st.success("Hoàn tất! Sang Tab Tree View để xem.")
+                # Aspect ratio check
+                if width > 0 and height > 0:
+                    ar = max(width, height) / min(width, height)
+                    if ar > 4.0:
+                        st.warning(f"⚠️ Aspect Ratio {ar:.1f}:1 vượt chuẩn SMACNA (4:1) — cân nhắc tăng H hoặc chia nhánh!")
+            else:
+                with col_w:
+                    is_flex = "flexible" in mat_key.lower()
+                    auto_d = st.checkbox("Tính D tự động", value=True, key="duct_auto_d")
+                    flex_sizes = [100, 150, 200, 250, 300, 350]
+                    if auto_d:
+                        tmp = solver.size_circular(flow_ls, target_fric, material=mat_key)
+                        calc_d = int(tmp["diameter_mm"])
+                        if is_flex:
+                            diameter = next((s for s in flex_sizes if s >= calc_d), flex_sizes[-1])
+                            st.number_input("Diameter D (mm)", value=diameter, disabled=True, key="duct_d_auto_flex")
                         else:
-                            st.warning("Hệ thống chưa có đoạn ống nào.")
-                    except Exception as e:
-                        st.error(f"Lỗi: {e}")
+                            diameter = st.number_input("Diameter D (mm)", value=calc_d, disabled=True, key="duct_d_auto")
+                    else:
+                        if is_flex:
+                            diameter = st.selectbox("Diameter D (mm)", flex_sizes, index=2, key="duct_d_man_flex")
+                        else:
+                            diameter = st.number_input("Diameter D (mm)", min_value=50, value=250, step=50, key="duct_d_man")
 
-    with tab_tree:
-        st.header("Sơ đồ mạng lưới ống gió")
-        if st.session_state.results:
-            render_tree(st.session_state.results)
-        else:
-            st.warning("Vui lòng nhập liệu để xem sơ đồ.")
+                from core.fitting_db import get_material_roughness
+                from hvac.fluid_flow import Duct, Circular
+                from hvac import Quantity as Q_
+                roughness = get_material_roughness(mat_key)
+                duct = Duct.create(
+                    length=Q_(1, "m"), fluid=solver.fluid,
+                    cross_section=Circular.create(internal_diameter=Q_(diameter, "mm")),
+                    volume_flow_rate=Q_(flow_ls, "L/s"),
+                    wall_roughness=Q_(roughness, "mm")
+                )
+                height = diameter
+                res = {
+                    "velocity_m_s":       duct.velocity.to("m/s").magnitude,
+                    "friction_pa_m":      duct.specific_pressure_drop.to("Pa/m").magnitude,
+                    "equiv_diameter_mm":  diameter,
+                }
 
-    with tab_results:
-        st.header("Bảng kết quả tính toán")
-        if st.session_state.results:
-            df = pd.DataFrame(st.session_state.results)
-            st.dataframe(df.style.applymap(
-                lambda x: 'color: #E74C3C' if isinstance(x, float) and x > 8 else '',
-                subset=['velocity']
-            ), use_container_width=True)
-            csv = df.to_csv(index=False).encode('utf-8')
-            st.download_button("📥 Tải bảng Excel (CSV)", csv, "results.csv", "text/csv")
-        else:
-            st.info("Chưa có dữ liệu tính toán.")
+            # ── Results ──
+            vel  = res["velocity_m_s"]
+            fric = res["friction_pa_m"]
+            pv   = 0.602 * vel ** 2  # Áp suất động Pa
+
+            st.markdown("---")
+            r1, r2, r3, r4 = st.columns(4)
+            r1.markdown(_status_box("Vận tốc V", f"{vel:.2f}", "m/s",
+                                    "#e74c3c" if vel > 8 else "#00c48a" if vel < 6 else "#ffcc00"),
+                        unsafe_allow_html=True)
+            r2.markdown(_status_box("Equiv Dia De", f"{res['equiv_diameter_mm']:.0f}", "mm"), unsafe_allow_html=True)
+            r3.markdown(_status_box("Trở lực ma sát", f"{fric:.2f}", "Pa/m"), unsafe_allow_html=True)
+            r4.markdown(_status_box("Áp suất động Pv", f"{pv:.1f}", "Pa", "#9b59b6"), unsafe_allow_html=True)
+
+            if vel > 8 or fric > 1.2:
+                st.error("⚠️ **Tiếng ồn & Tổn thất cao** — Phù hợp hệ Khói/Công nghiệp.")
+            elif vel < 6 and fric <= 1.0:
+                st.success("✅ **Điều kiện tiện nghi** — Tối ưu cho văn phòng/căn hộ.")
+            else:
+                st.info("ℹ️ Chấp nhận được — Khu vực không yêu cầu độ ồn thấp.")
+
+            # 🛠️ Gợi ý ống mềm (Nhìn phát biết ngay)
+            if mat_key == "flexible_duct" and shape == "Round Duct":
+                flex_info = TerminalSizer.get_flex_suggestion(flow_ls)
+                if flex_info and not flex_info.get("overflow"):
+                    st.warning(f"💡 **Thiết kế ống mềm Ø{diameter}:** Chiều dài lắp đặt lý tưởng nên **L ≤ {flex_info['l_max']} m** để tránh đọng sương & ồn.")
+
+            # ── Fitting Quick Loss ──
+            st.markdown("---")
+            st.markdown("#### 🔩 Phụ kiện trong đoạn ống này (Quick Loss)")
+            st.caption("Chọn số lượng từng loại phụ kiện. Tool sẽ tra bảng KS. Vương Cam → tính Pa tự động.")
+
+            fitting_table = SYSTEM_FITTING_MAP.get(system_type, SUPPLY_FITTING_PA)
+            fitting_keys = list(fitting_table.keys())
+            fittings_input: dict[str, int] = {}
+
+            with st.expander("🔩 Mở danh sách phụ kiện", expanded=False):
+                n_cols = 2
+                rows = [fitting_keys[i:i+n_cols] for i in range(0, len(fitting_keys), n_cols)]
+                for row in rows:
+                    cols = st.columns(n_cols)
+                    for col, fk in zip(cols, row):
+                        qty = col.number_input(
+                            FITTING_DISPLAY_NAMES.get(fk, fk),
+                            min_value=0, value=0, step=1,
+                            key=f"fit_{fk}"
+                        )
+                        if qty > 0:
+                            fittings_input[fk] = qty
+
+            # Ống mềm
+            col_flex, col_term = st.columns(2)
+            with col_flex:
+                flex_l = st.number_input("Chiều dài ống mềm (m)", min_value=0.0, value=0.0, step=0.5, key="flex_l")
+            with col_term:
+                n_term = st.number_input("Số miệng gió cuối nhánh", min_value=0, value=0, key="n_term")
+
+            fit_result = calc_fitting_loss(flow_m3h, fittings_input, system_type)
+            dp_flex    = calc_flex_duct_loss(flex_l)
+            dp_term    = n_term * FIXED_LOSSES["mieng_gio_obd"]
+            dp_local_total = fit_result["total_pa"] + dp_flex + dp_term
+
+            if fittings_input or flex_l > 0 or n_term > 0:
+                st.markdown("**📋 Kết quả trở lực cục bộ:**")
+                if fit_result["breakdown"]:
+                    df_fit = pd.DataFrame(fit_result["breakdown"])[["name", "qty", "pa_each", "pa_total"]]
+                    df_fit.columns = ["Phụ kiện", "SL", "Pa/cái", "Tổng Pa"]
+                    st.dataframe(df_fit, width='stretch', hide_index=True)
+                if flex_l > 0:
+                    st.caption(f"Ống mềm: {flex_l:.1f} m × {FIXED_LOSSES['ong_mem_pa_per_m']} Pa/m = **{dp_flex:.1f} Pa**")
+                if n_term > 0:
+                    st.caption(f"Miệng gió + OBD: {n_term} cái × 25 Pa = **{dp_term:.1f} Pa**")
+                if fit_result["clamped"]:
+                    st.warning("⚠️ Lưu lượng ngoài vùng bảng tra (250–6000 m³/h) — kết quả đã clamp, kiểm tra lại!")
+                st.success(f"Tổng trở lực cục bộ đoạn này: **{dp_local_total:.1f} Pa**")
+
+            # ── Add to Branch ──
+            st.markdown("---")
+            st.markdown("#### ➕ Thêm đoạn ống này vào Nhánh")
+
+            col_b1, col_b2 = st.columns([2, 1])
+            with col_b1:
+                existing_branches = list(st.session_state.network.keys())
+                branch_options = existing_branches + ["+ Tạo nhánh mới..."]
+                sel_branch = st.selectbox("Chọn nhánh", branch_options, key="sel_branch")
+                if sel_branch == "+ Tạo nhánh mới...":
+                    new_branch_name = st.text_input("Tên nhánh mới", value="Branch A", key="new_branch")
+                    branch_name = new_branch_name
+                else:
+                    branch_name = sel_branch
+
+            with col_b2:
+                seg_id = st.text_input("ID đoạn ống", value=f"S{sum(len(v) for v in st.session_state.network.values())+1}", key="seg_id")
+                length_m = st.number_input("Chiều dài L (m)", min_value=0.1, value=5.0, step=0.5, key="seg_l")
+
+            if st.button("➕ Thêm vào Nhánh", type="primary", width='stretch'):
+                if not branch_name:
+                    st.error("Hãy nhập tên nhánh!")
+                else:
+                    seg_data = {
+                        "id":           seg_id,
+                        "system":       system_type,
+                        "shape":        "rect" if shape == "Rectangular Duct" else "round",
+                        "material":     mat_key,
+                        "q_ls":         flow_ls,
+                        "q_m3h":        round(flow_m3h, 1),
+                        "length_m":     length_m,
+                        "velocity_ms":  round(vel, 2),
+                        "friction_pa_m":round(fric, 3),
+                        "dp_friction":  round(fric * length_m, 2),
+                        "dp_local":     round(dp_local_total, 2),
+                        "fittings":     fittings_input.copy(),
+                        "flex_length_m":flex_l,
+                        "n_terminals":  n_term,
+                    }
+                    if shape == "Rectangular Duct":
+                        seg_data["size"] = f"{width}×{height} mm"
+                    else:
+                        seg_data["size"] = f"Ø{height} mm"
+
+                    if branch_name not in st.session_state.network:
+                        st.session_state.network[branch_name] = []
+                    st.session_state.network[branch_name].append(seg_data)
+                    st.success(f"✅ Đã thêm **{seg_id}** vào nhánh **{branch_name}**!")
+                    st.rerun()
+
+    # ══════════════════════════════════════════════════════════
+    # TAB 2: MẠNG LƯỚI & BOM
+    # ══════════════════════════════════════════════════════════
+    with tab_network:
+        if not st.session_state.network:
+            st.info("⬅️ Chưa có dữ liệu. Vui lòng thêm đoạn ống ở tab **Tính toán**.")
+            return
+
+        # ── Summary per branch ──
+        st.markdown("### 📋 Tổng hợp Mạng lưới theo Nhánh")
+        summary_rows = []
+        max_dp = 0.0
+
+        for branch, segs in st.session_state.network.items():
+            if not segs:
+                continue
+            dp = calc_branch_pressure(segs, segs[0].get("system", "supply"))
+            row = {
+                "Tên nhánh":        branch,
+                "Hệ":               segs[0].get("system", "—"),
+                "Số đoạn":          len(segs),
+                "ΔP friction (Pa)": dp["dp_friction_pa"],
+                "ΔP local (Pa)":    dp["dp_local_pa"],
+                "ΔP fixed (Pa)":    dp["dp_fixed_pa"],
+                "ΔP subtotal (Pa)": dp["dp_subtotal_pa"],
+                "Safety":           dp["safety_factor"],
+                "ΔP thiết kế (Pa)": dp["dp_design_pa"],
+            }
+            if dp["dp_design_pa"] > max_dp:
+                max_dp = dp["dp_design_pa"]
+            summary_rows.append(row)
+
+        df_sum = pd.DataFrame(summary_rows)
+
+        def _highlight_critical(row):
+            return ["background-color:#3d1a1a;color:#ff6b6b" if row["ΔP thiết kế (Pa)"] == max_dp else "" for _ in row]
+
+        # Use data_editor for summary (read-only for computed fields but allows selection/copy)
+        st.data_editor(
+            df_sum.style.apply(_highlight_critical, axis=1),
+            width='stretch', hide_index=True, disabled=True,
+            key="summary_editor"
+        )
+        st.caption(f"🔴 **Critical path**: ΔP thiết kế lớn nhất = **{max_dp:.1f} Pa** → dùng để chọn quạt.")
+
+        # ── Detail per branch ──
+        st.markdown("---")
+        st.markdown("### 🔍 Chi tiết từng nhánh")
+        for branch, segs in st.session_state.network.items():
+            with st.expander(f"📌 {branch} ({len(segs)} đoạn)", expanded=False):
+                df_detail = pd.DataFrame([{
+                    "ID":           s["id"],
+                    "Kích thước":   s.get("size","—"),
+                    "Q (m³/h)":     s["q_m3h"],
+                    "L (m)":        s["length_m"],
+                    "V (m/s)":      s["velocity_ms"],
+                    "ΔP f (Pa)":    s["dp_friction"],
+                    "ΔP local (Pa)":s["dp_local"],
+                } for s in segs])
+                
+                # Interactive editor for segment details
+                edited_df = st.data_editor(
+                    df_detail, 
+                    width='stretch', 
+                    hide_index=True,
+                    num_rows="dynamic",
+                    key=f"editor_{branch}"
+                )
+                
+                # Update logic if edited (simple version: sync length and ID)
+                if len(edited_df) != len(df_detail):
+                    # Handle row deletion
+                    new_segs = []
+                    for _, row in edited_df.iterrows():
+                        orig = next((s for s in segs if s["id"] == row["ID"]), None)
+                        if orig:
+                            orig["length_m"] = row["L (m)"]
+                            new_segs.append(orig)
+                    st.session_state.network[branch] = new_segs
+                    st.rerun()
+
+                if st.button(f"🗑️ Xóa nhánh {branch}", key=f"del_{branch}"):
+                    del st.session_state.network[branch]
+                    st.rerun()
+
+        # ── Material Takeoff ──
+        st.markdown("---")
+        st.markdown("### 📦 Thống kê Vật tư (Material Takeoff)")
+        bom_rows = []
+        size_lengths: dict[str, float] = {}
+        fitting_counts: dict[str, int] = {}
+        total_flex = 0.0
+        total_terminals = 0
+
+        for branch, segs in st.session_state.network.items():
+            for s in segs:
+                size_key = s.get("size", "Unknown")
+                size_lengths[size_key] = size_lengths.get(size_key, 0) + s["length_m"]
+                total_flex += s.get("flex_length_m", 0)
+                total_terminals += s.get("n_terminals", 0)
+                for fk, qty in s.get("fittings", {}).items():
+                    fitting_counts[fk] = fitting_counts.get(fk, 0) + qty
+
+        for size, length in size_lengths.items():
+            bom_rows.append({"Hạng mục": f"Ống tôn {size}", "Đơn vị": "m", "Số lượng": round(length, 2)})
+        if total_flex > 0:
+            bom_rows.append({"Hạng mục": "Ống gió mềm (Flex Duct)", "Đơn vị": "m", "Số lượng": round(total_flex, 2)})
+        if total_terminals > 0:
+            bom_rows.append({"Hạng mục": "Miệng gió", "Đơn vị": "cái", "Số lượng": total_terminals})
+        for fk, qty in fitting_counts.items():
+            bom_rows.append({"Hạng mục": FITTING_DISPLAY_NAMES.get(fk, fk), "Đơn vị": "cái", "Số lượng": qty})
+
+        if bom_rows:
+            # Editor for BOM (allows manual quantity adjustments before final export)
+            st.data_editor(
+                pd.DataFrame(bom_rows), 
+                width='stretch', 
+                hide_index=True,
+                key="bom_editor"
+            )
+
+
+        # ── Export ──
+        st.markdown("---")
+        if st.button("📥 Xuất Excel BOM (2 Sheet)", type="primary", width='stretch'):
+            import io
+            from openpyxl import Workbook
+            from openpyxl.styles import Font, PatternFill, Alignment
+
+            wb = Workbook()
+
+            # Sheet 1: Pressure Drop
+            ws1 = wb.active
+            ws1.title = "Pressure Drop"
+            headers1 = ["Tên nhánh","Hệ","Số đoạn","ΔP friction (Pa)","ΔP local (Pa)","ΔP fixed (Pa)","ΔP subtotal (Pa)","Safety","ΔP thiết kế (Pa)","Critical?"]
+            ws1.append(headers1)
+            for row in summary_rows:
+                is_crit = row["ΔP thiết kế (Pa)"] == max_dp
+                ws1.append([
+                    row["Tên nhánh"], row["Hệ"], row["Số đoạn"],
+                    row["ΔP friction (Pa)"], row["ΔP local (Pa)"], row["ΔP fixed (Pa)"],
+                    row["ΔP subtotal (Pa)"], row["Safety"], row["ΔP thiết kế (Pa)"],
+                    "✓ CRITICAL" if is_crit else ""
+                ])
+
+            # Sheet 2: Material Takeoff
+            ws2 = wb.create_sheet("Material Takeoff")
+            ws2.append(["Hạng mục", "Đơn vị", "Số lượng"])
+            for r in bom_rows:
+                ws2.append([r["Hạng mục"], r["Đơn vị"], r["Số lượng"]])
+
+            buf = io.BytesIO()
+            wb.save(buf)
+            buf.seek(0)
+            st.download_button(
+                "⬇️ Tải xuống file Excel",
+                data=buf,
+                file_name="duct_bom.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            )
+
+        if st.button("🗑️ Xóa toàn bộ mạng lưới", type="secondary"):
+            st.session_state.network = {}
+            st.rerun()

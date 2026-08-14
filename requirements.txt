@@ -5,6 +5,8 @@ CoolProp
 scipy
 pint
 openpyxl
+matplotlib
+plotly>=5.18.0
 # Note: python-hvac is required but should be installed from the repository or PyPI
 # If it's a local dependency, consider including it in the repo or installing via git
 # git+https://github.com/the-mep-engineer/python-hvac.git
